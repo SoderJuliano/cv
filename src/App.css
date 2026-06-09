@@ -86,6 +86,51 @@ header {
   margin-right: 1rem;
 }
 
+/* Seletor de idioma */
+.lang-select {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--input-border);
+  background: var(--button-bg);
+  color: var(--button-text);
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  margin-right: 0.5rem;
+}
+
+.lang-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Barra de tradução em andamento */
+.translating-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--section-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+  color: var(--text-color);
+}
+
+.translating-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--input-border);
+  border-top-color: var(--button-active-bg);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .print-btn {
   background: #4caf50 !important;
   color: white !important;

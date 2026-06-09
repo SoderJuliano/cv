@@ -1,0 +1,22 @@
+{
+  "title": "CV Generator",
+  "darkMode": "Dark Mode",
+  "lightMode": "Light Mode",
+  "edit": "Edit",
+  "preview": "Preview",
+  "print": "Print / PDF",
+  "personalData": "Personal Information",
+  "summary": "Professional Summary",
+  "experience": "Experience",
+  "education": "Education",
+  "skills": "Skills",
+  "experienceProfessional": "Professional Experience",
+  "yourName": "Your Name",
+  "translating": "Translating...",
+  "addExperience": "+ Add Experience",
+  "addEducation": "+ Add Education",
+  "remove": "Remove",
+  "resumoSection": "Summary",
+  "skillsHint": "Separate skills with commas."
+}
+

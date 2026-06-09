@@ -1,0 +1,22 @@
+{
+  "title": "Gerador de CV",
+  "darkMode": "Modo Escuro",
+  "lightMode": "Modo Claro",
+  "edit": "Editar",
+  "preview": "Visualizar",
+  "print": "Imprimir / PDF",
+  "personalData": "Dados Pessoais",
+  "summary": "Resumo Profissional",
+  "experience": "Experiência",
+  "education": "Educação",
+  "skills": "Habilidades",
+  "experienceProfessional": "Experiência Profissional",
+  "yourName": "Seu Nome",
+  "translating": "Traduzindo...",
+  "addExperience": "+ Adicionar Experiência",
+  "addEducation": "+ Adicionar Educação",
+  "remove": "Remover",
+  "resumoSection": "Resumo",
+  "skillsHint": "Separe as habilidades por vírgula."
+}
+
