@@ -1,0 +1,273 @@
+/* Base Styles and Variables */
+:root {
+  --bg-color: #f9f9f9;
+  --text-color: #213547;
+  --header-bg: #ffffff;
+  --section-bg: #ffffff;
+  --input-bg: #ffffff;
+  --input-border: #dddddd;
+  --input-text: #213547;
+  --button-bg: #ffffff;
+  --button-text: #213547;
+  --button-active-bg: #213547;
+  --button-active-text: #ffffff;
+  --cv-bg: #ffffff;
+  --cv-text: #333333;
+  --cv-border: #333333;
+  --item-border: #cccccc;
+  --tag-bg: #eeeeee;
+}
+
+body.dark-theme {
+  --bg-color: #121212;
+  --text-color: #e0e0e0;
+  --header-bg: #1e1e1e;
+  --section-bg: #1e1e1e;
+  --input-bg: #2d2d2d;
+  --input-border: #444444;
+  --input-text: #ffffff;
+  --button-bg: #2d2d2d;
+  --button-text: #e0e0e0;
+  --button-active-bg: #646cff;
+  --button-active-text: #ffffff;
+  --cv-bg: #1e1e1e;
+  --cv-text: #e0e0e0;
+  --cv-border: #646cff;
+  --item-border: #444444;
+  --tag-bg: #2d2d2d;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--input-border);
+}
+
+.controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.controls button {
+  padding: 0.6rem 1.2rem;
+  border: 1px solid var(--input-border);
+  background: var(--button-bg);
+  color: var(--button-text);
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.controls button.active {
+  background: var(--button-active-bg);
+  color: var(--button-active-text);
+  border-color: var(--button-active-bg);
+}
+
+.theme-toggle {
+  margin-right: 1rem;
+}
+
+.print-btn {
+  background: #4caf50 !important;
+  color: white !important;
+  border-color: #4caf50 !important;
+}
+
+/* Edit Form */
+.edit-form section {
+  background: var(--section-bg);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.edit-form h2 {
+  margin-top: 0;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--input-border);
+  padding-bottom: 0.5rem;
+  color: var(--text-color);
+}
+
+input, textarea {
+  width: 100%;
+  padding: 0.8rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-text);
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 1rem;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #888;
+}
+
+.item-group {
+  border: 1px dashed var(--item-border);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  position: relative;
+  border-radius: 4px;
+}
+
+.remove-btn {
+  background: #ff5252;
+  color: white;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+/* CV Preview Styles */
+.cv-preview {
+  background: var(--cv-bg);
+  padding: 40px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.2);
+  min-height: 29.7cm;
+  color: var(--cv-text);
+}
+
+.cv-header {
+  text-align: center;
+  border-bottom: 2px solid var(--cv-border);
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+}
+
+.cv-header h1 {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.contact-info {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.contact-info span {
+  margin: 0 10px;
+}
+
+.contact-info a {
+  color: inherit;
+}
+
+.cv-section {
+  margin-bottom: 25px;
+}
+
+.cv-section h2 {
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--item-border);
+  padding-bottom: 5px;
+  margin-bottom: 10px;
+  opacity: 0.9;
+}
+
+.cv-item {
+  margin-bottom: 15px;
+}
+
+.cv-item-header {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+
+.cv-item-sub {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.cv-item-desc {
+  margin-top: 5px;
+  white-space: pre-wrap;
+}
+
+.skills-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-tag {
+  background: var(--tag-bg);
+  padding: 4px 10px;
+  border-radius: 15px;
+  font-size: 0.85rem;
+}
+
+/* Print Overrides */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  
+  .container {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    background: white !important;
+  }
+  
+  .cv-preview {
+    box-shadow: none;
+    padding: 0;
+    background: white !important;
+    color: black !important;
+    min-height: auto;
+  }
+
+  .cv-header {
+    border-bottom: 2px solid black !important;
+  }
+
+  .cv-section h2 {
+    border-bottom: 1px solid #ccc !important;
+    color: black !important;
+  }
+
+  .skill-tag {
+    background: #eee !important;
+    color: black !important;
+    border: 1px solid #ddd;
+  }
+}
