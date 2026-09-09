@@ -41,5 +41,19 @@
   "noExperiences": "Ninguna experiencia añadida.",
   "noEducation": "Ninguna formación añadida.",
   "linkedinLabel": "LinkedIn",
-  "websiteLabel": "Portafolio / Sitio"
+  "websiteLabel": "Portafolio / Sitio",
+  "testimonials": "Recomendaciones y Testimonios",
+  "testimonialsHint": "Consejo: Centrarse en el puesto/rol y la empresa (sin nombres/fotos) garantiza la privacidad y aporta gran credibilidad técnica.",
+  "addTestimonial": "+ Añadir Recomendación",
+  "noTestimonials": "Ninguna recomendación añadida.",
+  "testimonialRolePlaceholder": "Puesto / Rol (ej: Tech Lead, Compañero de Equipo)",
+  "testimonialCompanyPlaceholder": "Empresa / Contexto (ej: Via, Google)",
+  "testimonialContentPlaceholder": "Testimonio, cita de evaluación o comentarios recibidos...",
+  "cloudModalTitle": "CV Guardado en la Nube Encontrado",
+  "cloudModalDesc": "Encontramos una versión de tu CV guardada en la nube para este Nombre y Correo. ¿Deseas cargar estos datos ahora?",
+  "cloudModalRestore": "Sí, Cargar Datos Guardados",
+  "cloudModalIgnore": "No, Mantener Actual",
+  "cloudSynced": "☁️ Sincronizado",
+  "cloudSyncing": "Guardando en la nube...",
+  "cloudRestoredSuccess": "✓ ¡Datos del CV cargados desde la nube con éxito!"
 }

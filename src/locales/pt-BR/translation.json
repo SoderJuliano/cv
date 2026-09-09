@@ -41,5 +41,19 @@
   "noExperiences": "Nenhuma experiência adicionada.",
   "noEducation": "Nenhuma formação adicionada.",
   "linkedinLabel": "LinkedIn",
-  "websiteLabel": "Portfólio / Site"
+  "websiteLabel": "Portfólio / Site",
+  "testimonials": "Depoimentos & Recomendações",
+  "testimonialsHint": "Dica: Focar no cargo/função e na empresa (sem nomes/fotos) garante privacidade e traz alto valor de prova social.",
+  "addTestimonial": "+ Adicionar Depoimento",
+  "noTestimonials": "Nenhum depoimento adicionado.",
+  "testimonialRolePlaceholder": "Cargo / Papel (ex: Tech Lead, Par Técnico)",
+  "testimonialCompanyPlaceholder": "Empresa / Contexto (ex: Via, Google)",
+  "testimonialContentPlaceholder": "Depoimento, citação de avaliação ou feedback recebido...",
+  "cloudModalTitle": "Currículo Salvo na Nuvem",
+  "cloudModalDesc": "Encontramos uma versão do seu currículo salva na nuvem para este Nome e Email. Deseja carregar esses dados agora?",
+  "cloudModalRestore": "Sim, Carregar Dados Salvos",
+  "cloudModalIgnore": "Não, Manter Atual",
+  "cloudSynced": "☁️ Sincronizado",
+  "cloudSyncing": "Salvando na nuvem...",
+  "cloudRestoredSuccess": "✓ Dados do currículo carregados da nuvem com sucesso!"
 }

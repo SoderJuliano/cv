@@ -384,6 +384,7 @@ export async function parsePDFFile(file: File): Promise<CVData> {
           experiences: parsed.experiences?.map(exp => ({ ...exp, id: exp.id || crypto.randomUUID() })) || [],
           education: parsed.education?.map(edu => ({ ...edu, id: edu.id || crypto.randomUUID() })) || [],
           skills: parsed.skills || [],
+          testimonials: parsed.testimonials?.map(t => ({ ...t, id: t.id || crypto.randomUUID() })) || [],
         };
       }
     } catch {

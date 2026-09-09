@@ -41,5 +41,19 @@
   "noExperiences": "No experience added.",
   "noEducation": "No education added.",
   "linkedinLabel": "LinkedIn",
-  "websiteLabel": "Portfolio / Website"
+  "websiteLabel": "Portfolio / Website",
+  "testimonials": "Testimonials & Endorsements",
+  "testimonialsHint": "Tip: Focusing on role/title and company (without names/photos) ensures privacy and provides powerful social proof.",
+  "addTestimonial": "+ Add Testimonial",
+  "noTestimonials": "No testimonials added.",
+  "testimonialRolePlaceholder": "Role / Relationship (e.g. Tech Lead, Peer Engineer)",
+  "testimonialCompanyPlaceholder": "Company / Context (e.g. Via, Google)",
+  "testimonialContentPlaceholder": "Testimonial quote, performance review feedback...",
+  "cloudModalTitle": "Cloud Saved Resume Found",
+  "cloudModalDesc": "We found a saved resume in the cloud for this Name and Email. Would you like to load this data now?",
+  "cloudModalRestore": "Yes, Load Saved Data",
+  "cloudModalIgnore": "No, Keep Current",
+  "cloudSynced": "☁️ Synced",
+  "cloudSyncing": "Saving to cloud...",
+  "cloudRestoredSuccess": "✓ Resume data successfully loaded from cloud!"
 }

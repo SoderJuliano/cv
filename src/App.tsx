@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from './i18n';
 import './App.css';
 import { initialCVData, isCVDataEmpty } from './types/cv';
-import type { CVData, Experience, Education, TranslationMap } from './types/cv';
+import type { CVData, Experience, Education, Testimonial, TranslationMap } from './types/cv';
 import { PDFImporter } from './components/PDFImporter';
 import { translateText } from './services/translation';
+import { retrieveCV, pushCVSave, buildCloudKey } from './services/cloudSync';
 
 const SUPPORTED_LANGS = ['pt-BR', 'en-US', 'es-ES'] as const;
 type SupportedLang = (typeof SUPPORTED_LANGS)[number];
@@ -52,7 +53,117 @@ function sanitizeData(raw: CVData): CVData {
       degreeTranslations: sanitizeTranslationMap(edu.degreeTranslations),
     })),
     skills: raw.skills || [],
+    testimonials: (raw.testimonials || []).map(t => ({
+      ...t,
+      roleTranslations: sanitizeTranslationMap(t.roleTranslations),
+      contentTranslations: sanitizeTranslationMap(t.contentTranslations),
+    })),
   };
+}
+
+function hasMissingTranslations(cvData: CVData, targetLang: SupportedLang): boolean {
+  if (targetLang === 'pt-BR') return false;
+
+  if (cvData.summary?.trim() && !cvData.summaryTranslations?.[targetLang]) return true;
+
+  for (const exp of cvData.experiences) {
+    if (exp.title?.trim() && !exp.titleTranslations?.[targetLang]) return true;
+    if (exp.description?.trim() && !exp.descTranslations?.[targetLang]) return true;
+  }
+
+  for (const edu of cvData.education) {
+    if (edu.degree?.trim() && !edu.degreeTranslations?.[targetLang]) return true;
+  }
+
+  for (const t of cvData.testimonials || []) {
+    if (t.role?.trim() && !t.roleTranslations?.[targetLang]) return true;
+    if (t.content?.trim() && !t.contentTranslations?.[targetLang]) return true;
+  }
+
+  return false;
+}
+
+async function translateCVData(
+  sourceData: CVData,
+  targetLang: SupportedLang,
+  fromLang: SupportedLang = 'pt-BR'
+): Promise<CVData> {
+  if (targetLang === fromLang) return sourceData;
+
+  const newData = structuredClone(sourceData) as CVData;
+  let changed = false;
+
+  const getSourceText = (text: string, map?: TranslationMap): string => {
+    if (map?.[fromLang]) return map[fromLang];
+    return text;
+  };
+
+  // 1. Traduzir Resumo
+  const summaryText = getSourceText(newData.summary, newData.summaryTranslations);
+  if (summaryText && !newData.summaryTranslations?.[targetLang]) {
+    const translated = await translateText(summaryText, fromLang, targetLang);
+    if (translated !== null && !isCorruptedTranslation(translated)) {
+      newData.summaryTranslations = {
+        ...newData.summaryTranslations,
+        [targetLang]: translated,
+      };
+      changed = true;
+    }
+  }
+
+  // 2. Traduzir Experiências
+  for (const exp of newData.experiences) {
+    const titleText = getSourceText(exp.title, exp.titleTranslations);
+    if (titleText && !exp.titleTranslations?.[targetLang]) {
+      const translated = await translateText(titleText, fromLang, targetLang);
+      if (translated !== null && !isCorruptedTranslation(translated)) {
+        exp.titleTranslations = { ...exp.titleTranslations, [targetLang]: translated };
+        changed = true;
+      }
+    }
+    const descText = getSourceText(exp.description, exp.descTranslations);
+    if (descText && !exp.descTranslations?.[targetLang]) {
+      const translated = await translateText(descText, fromLang, targetLang);
+      if (translated !== null && !isCorruptedTranslation(translated)) {
+        exp.descTranslations = { ...exp.descTranslations, [targetLang]: translated };
+        changed = true;
+      }
+    }
+  }
+
+  // 3. Traduzir Educação
+  for (const edu of newData.education) {
+    const degreeText = getSourceText(edu.degree, edu.degreeTranslations);
+    if (degreeText && !edu.degreeTranslations?.[targetLang]) {
+      const translated = await translateText(degreeText, fromLang, targetLang);
+      if (translated !== null && !isCorruptedTranslation(translated)) {
+        edu.degreeTranslations = { ...edu.degreeTranslations, [targetLang]: translated };
+        changed = true;
+      }
+    }
+  }
+
+  // 4. Traduzir Depoimentos
+  for (const t of newData.testimonials || []) {
+    const roleText = getSourceText(t.role, t.roleTranslations);
+    if (roleText && !t.roleTranslations?.[targetLang]) {
+      const translated = await translateText(roleText, fromLang, targetLang);
+      if (translated !== null && !isCorruptedTranslation(translated)) {
+        t.roleTranslations = { ...t.roleTranslations, [targetLang]: translated };
+        changed = true;
+      }
+    }
+    const contentText = getSourceText(t.content, t.contentTranslations);
+    if (contentText && !t.contentTranslations?.[targetLang]) {
+      const translated = await translateText(contentText, fromLang, targetLang);
+      if (translated !== null && !isCorruptedTranslation(translated)) {
+        t.contentTranslations = { ...t.contentTranslations, [targetLang]: translated };
+        changed = true;
+      }
+    }
+  }
+
+  return changed ? newData : sourceData;
 }
 
 function App() {
@@ -81,6 +192,13 @@ function App() {
   const [isTranslating, setIsTranslating] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
 
+  // Cloud Sync states
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [cloudPromptData, setCloudPromptData] = useState<CVData | null>(null);
+  const cloudIdRef = useRef<string | null>(null);
+  const checkedCloudKeyRef = useRef<string>('');
+  const lastAttemptedSignatureRef = useRef<string>('');
+
   useEffect(() => {
     localStorage.setItem('cv-data', JSON.stringify(data));
   }, [data]);
@@ -103,6 +221,104 @@ function App() {
     }, 4500);
   };
 
+  // 1. Busca dados salvos na nuvem quando o usuário preenche Nome e Email
+  useEffect(() => {
+    const name = data.name?.trim();
+    const email = data.email?.trim();
+    if (!name || !email || !email.includes('@') || name.length < 2) return;
+
+    const currentKey = buildCloudKey(name, email);
+    if (checkedCloudKeyRef.current === currentKey) return;
+    checkedCloudKeyRef.current = currentKey;
+
+    let isMounted = true;
+    retrieveCV(name, email).then(result => {
+      if (!isMounted || !result) return;
+      cloudIdRef.current = result.id;
+
+      const remoteSanitized = sanitizeData(result.data);
+      const isLocalEmpty =
+        !data.summary?.trim() &&
+        data.experiences.length === 0 &&
+        data.education.length === 0 &&
+        data.skills.length === 0 &&
+        (!data.testimonials || data.testimonials.length === 0);
+
+      if (isLocalEmpty) {
+        setData(remoteSanitized);
+        showNotification(t('cloudRestoredSuccess'));
+      } else if (JSON.stringify(remoteSanitized) !== JSON.stringify(data)) {
+        setCloudPromptData(remoteSanitized);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [data.name, data.email]);
+
+  // 2. Auto-save para nuvem com debounce
+  useEffect(() => {
+    const name = data.name?.trim();
+    const email = data.email?.trim();
+    if (!name || !email || !email.includes('@') || name.length < 2) return;
+    if (cloudPromptData) return; // Não sobrescreve enquanto houver modal de restauração aberto
+
+    setCloudSyncStatus('syncing');
+    const timer = setTimeout(async () => {
+      try {
+        const id = await pushCVSave(name, email, data, cloudIdRef.current);
+        if (id) {
+          cloudIdRef.current = id;
+          setCloudSyncStatus('synced');
+        } else {
+          setCloudSyncStatus('idle');
+        }
+      } catch {
+        setCloudSyncStatus('error');
+      }
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [data, cloudPromptData]);
+
+  // 3. Salva antes de fechar a aba via beacon (keepalive)
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (data.name?.trim() && data.email?.trim() && data.email.includes('@')) {
+        pushCVSave(data.name, data.email, data, cloudIdRef.current, true);
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [data]);
+
+  // 4. Auto-traduz ao visualizar no modo Preview se houver textos novos ou pendentes
+  useEffect(() => {
+    if (activeTab !== 'preview' || currentLang === 'pt-BR') return;
+    if (!hasMissingTranslations(data, currentLang)) return;
+
+    const dataSig = `${currentLang}::${JSON.stringify(data)}`;
+    if (lastAttemptedSignatureRef.current === dataSig) return;
+    lastAttemptedSignatureRef.current = dataSig;
+
+    let isMounted = true;
+    setIsTranslating(true);
+    translateCVData(data, currentLang, 'pt-BR')
+      .then(translatedData => {
+        if (isMounted && translatedData !== data) {
+          setData(translatedData);
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsTranslating(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeTab, currentLang, data]);
+
   const handleImportSuccess = (importedData: CVData) => {
     setData(sanitizeData(importedData));
     setActiveTab('edit');
@@ -113,13 +329,20 @@ function App() {
     if (window.confirm(t('clearConfirm'))) {
       setData(initialCVData);
       localStorage.removeItem('cv-data');
+      cloudIdRef.current = null;
+      checkedCloudKeyRef.current = '';
       showNotification(t('clear') + ' - OK');
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setData(prev => ({ ...prev, [name]: value }));
+    setData(prev => {
+      if (name === 'summary') {
+        return { ...prev, summary: value, summaryTranslations: undefined };
+      }
+      return { ...prev, [name]: value };
+    });
   };
 
   const addExperience = () => {
@@ -135,7 +358,16 @@ function App() {
   const updateExperience = (id: string, field: keyof Experience, value: string) => {
     setData(prev => ({
       ...prev,
-      experiences: prev.experiences.map(exp => (exp.id === id ? { ...exp, [field]: value } : exp)),
+      experiences: prev.experiences.map(exp => {
+        if (exp.id !== id) return exp;
+        if (field === 'title') {
+          return { ...exp, title: value, titleTranslations: undefined };
+        }
+        if (field === 'description') {
+          return { ...exp, description: value, descTranslations: undefined };
+        }
+        return { ...exp, [field]: value };
+      }),
     }));
   };
 
@@ -159,7 +391,13 @@ function App() {
   const updateEducation = (id: string, field: keyof Education, value: string) => {
     setData(prev => ({
       ...prev,
-      education: prev.education.map(edu => (edu.id === id ? { ...edu, [field]: value } : edu)),
+      education: prev.education.map(edu => {
+        if (edu.id !== id) return edu;
+        if (field === 'degree') {
+          return { ...edu, degree: value, degreeTranslations: undefined };
+        }
+        return { ...edu, [field]: value };
+      }),
     }));
   };
 
@@ -170,6 +408,39 @@ function App() {
     }));
   };
 
+  const addTestimonial = () => {
+    setData(prev => ({
+      ...prev,
+      testimonials: [
+        ...(prev.testimonials || []),
+        { id: crypto.randomUUID(), role: '', company: '', content: '' },
+      ],
+    }));
+  };
+
+  const updateTestimonial = (id: string, field: keyof Testimonial, value: string) => {
+    setData(prev => ({
+      ...prev,
+      testimonials: (prev.testimonials || []).map(t => {
+        if (t.id !== id) return t;
+        if (field === 'role') {
+          return { ...t, role: value, roleTranslations: undefined };
+        }
+        if (field === 'content') {
+          return { ...t, content: value, contentTranslations: undefined };
+        }
+        return { ...t, [field]: value };
+      }),
+    }));
+  };
+
+  const removeTestimonial = (id: string) => {
+    setData(prev => ({
+      ...prev,
+      testimonials: (prev.testimonials || []).filter(t => t.id !== id),
+    }));
+  };
+
   const handleSkillsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setData(prev => ({
       ...prev,
@@ -177,7 +448,29 @@ function App() {
     }));
   };
 
-  const handlePrint = () => {
+  const handleTabChange = async (tab: 'edit' | 'preview') => {
+    setActiveTab(tab);
+    if (tab === 'preview' && currentLang !== 'pt-BR' && hasMissingTranslations(data, currentLang)) {
+      setIsTranslating(true);
+      try {
+        const translatedData = await translateCVData(data, currentLang, 'pt-BR');
+        if (translatedData !== data) setData(translatedData);
+      } finally {
+        setIsTranslating(false);
+      }
+    }
+  };
+
+  const handlePrint = async () => {
+    if (currentLang !== 'pt-BR' && hasMissingTranslations(data, currentLang)) {
+      setIsTranslating(true);
+      try {
+        const translatedData = await translateCVData(data, currentLang, 'pt-BR');
+        if (translatedData !== data) setData(translatedData);
+      } finally {
+        setIsTranslating(false);
+      }
+    }
     setActiveTab('preview');
     setTimeout(() => window.print(), 150);
   };
@@ -185,69 +478,18 @@ function App() {
   const changeLanguage = async (lang: SupportedLang) => {
     if (lang === currentLang) return;
 
-    const fromLang = currentLang;
     setCurrentLang(lang);
     localStorage.setItem('cv-language', lang);
     await i18n.changeLanguage(lang);
 
-    setIsTranslating(true);
-    try {
-      const newData = structuredClone(data) as CVData;
-      let changed = false;
-
-      const getDisplayed = (text: string, map?: TranslationMap): string => {
-        if (map?.[fromLang]) return map[fromLang];
-        return text;
-      };
-
-      // Traduzir Resumo
-      const summaryText = getDisplayed(newData.summary, newData.summaryTranslations);
-      if (summaryText && !newData.summaryTranslations?.[lang]) {
-        const translated = await translateText(summaryText, fromLang, lang);
-        if (translated !== null && !isCorruptedTranslation(translated)) {
-          newData.summaryTranslations = {
-            ...newData.summaryTranslations,
-            [lang]: translated,
-          };
-          changed = true;
-        }
+    if (lang !== 'pt-BR') {
+      setIsTranslating(true);
+      try {
+        const translatedData = await translateCVData(data, lang, 'pt-BR');
+        if (translatedData !== data) setData(translatedData);
+      } finally {
+        setIsTranslating(false);
       }
-
-      // Traduzir Experiências
-      for (const exp of newData.experiences) {
-        const titleText = getDisplayed(exp.title, exp.titleTranslations);
-        if (titleText && !exp.titleTranslations?.[lang]) {
-          const translated = await translateText(titleText, fromLang, lang);
-          if (translated !== null && !isCorruptedTranslation(translated)) {
-            exp.titleTranslations = { ...exp.titleTranslations, [lang]: translated };
-            changed = true;
-          }
-        }
-        const descText = getDisplayed(exp.description, exp.descTranslations);
-        if (descText && !exp.descTranslations?.[lang]) {
-          const translated = await translateText(descText, fromLang, lang);
-          if (translated !== null && !isCorruptedTranslation(translated)) {
-            exp.descTranslations = { ...exp.descTranslations, [lang]: translated };
-            changed = true;
-          }
-        }
-      }
-
-      // Traduzir Educação
-      for (const edu of newData.education) {
-        const degreeText = getDisplayed(edu.degree, edu.degreeTranslations);
-        if (degreeText && !edu.degreeTranslations?.[lang]) {
-          const translated = await translateText(degreeText, fromLang, lang);
-          if (translated !== null && !isCorruptedTranslation(translated)) {
-            edu.degreeTranslations = { ...edu.degreeTranslations, [lang]: translated };
-            changed = true;
-          }
-        }
-      }
-
-      if (changed) setData(newData);
-    } finally {
-      setIsTranslating(false);
     }
   };
 
@@ -269,9 +511,61 @@ function App() {
 
   return (
     <div className="container">
+      {cloudPromptData && (
+        <div className="modal-backdrop no-print">
+          <div className="modal-dialog">
+            <div className="modal-header">
+              <span className="modal-icon">☁️</span>
+              <h3>{t('cloudModalTitle')}</h3>
+            </div>
+            <p className="modal-desc">{t('cloudModalDesc')}</p>
+            <div className="modal-preview-box">
+              <strong>{cloudPromptData.name}</strong> {cloudPromptData.email && <span>({cloudPromptData.email})</span>}
+              {cloudPromptData.summary && (
+                <p className="modal-preview-text">
+                  {cloudPromptData.summary.length > 140
+                    ? `${cloudPromptData.summary.slice(0, 140)}...`
+                    : cloudPromptData.summary}
+                </p>
+              )}
+            </div>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-btn-confirm"
+                onClick={() => {
+                  setData(sanitizeData(cloudPromptData));
+                  setCloudPromptData(null);
+                  showNotification(t('cloudRestoredSuccess'));
+                }}
+              >
+                {t('cloudModalRestore')}
+              </button>
+              <button
+                type="button"
+                className="modal-btn-cancel"
+                onClick={() => setCloudPromptData(null)}
+              >
+                {t('cloudModalIgnore')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <header className="no-print">
         <div className="header-brand">
-          <h1>{t('title')}</h1>
+          <div className="title-row">
+            <h1>{t('title')}</h1>
+            {data.name?.trim() && data.email?.trim() && (
+              <span className={`cloud-badge cloud-badge-${cloudSyncStatus}`} title="Abra API Cloud Sync">
+                {cloudSyncStatus === 'syncing' && `⏳ ${t('cloudSyncing')}`}
+                {cloudSyncStatus === 'synced' && t('cloudSynced')}
+                {cloudSyncStatus === 'idle' && t('cloudSynced')}
+                {cloudSyncStatus === 'error' && '⚠️ Offline'}
+              </span>
+            )}
+          </div>
           <span className="badge-subtitle">{t('subtitle')}</span>
         </div>
         <div className="controls">
@@ -308,13 +602,13 @@ function App() {
           )}
 
           <button
-            onClick={() => setActiveTab('edit')}
+            onClick={() => handleTabChange('edit')}
             className={activeTab === 'edit' ? 'active' : ''}
           >
             {t('edit')}
           </button>
           <button
-            onClick={() => setActiveTab('preview')}
+            onClick={() => handleTabChange('preview')}
             className={activeTab === 'preview' ? 'active' : ''}
           >
             {t('preview')}
@@ -475,6 +769,50 @@ function App() {
           </section>
 
           <section>
+            <div className="section-header-flex">
+              <div>
+                <h2>{t('testimonials')}</h2>
+                <p className="hint">{t('testimonialsHint')}</p>
+              </div>
+              <button type="button" className="add-btn-small" onClick={addTestimonial}>
+                {t('add')}
+              </button>
+            </div>
+            {(data.testimonials || []).map(item => (
+              <div key={item.id} className="item-group">
+                <div className="form-grid">
+                  <input
+                    placeholder={t('testimonialRolePlaceholder')}
+                    value={item.role}
+                    onChange={e => updateTestimonial(item.id, 'role', e.target.value)}
+                  />
+                  <input
+                    placeholder={t('testimonialCompanyPlaceholder')}
+                    value={item.company || ''}
+                    onChange={e => updateTestimonial(item.id, 'company', e.target.value)}
+                  />
+                </div>
+                <textarea
+                  placeholder={t('testimonialContentPlaceholder')}
+                  value={item.content}
+                  onChange={e => updateTestimonial(item.id, 'content', e.target.value)}
+                  rows={3}
+                />
+                <button
+                  type="button"
+                  className="remove-btn"
+                  onClick={() => removeTestimonial(item.id)}
+                >
+                  {t('remove')}
+                </button>
+              </div>
+            ))}
+            {(!data.testimonials || data.testimonials.length === 0) && (
+              <p className="hint">{t('noTestimonials')}</p>
+            )}
+          </section>
+
+          <section>
             <h2>{t('skills')}</h2>
             <input
               placeholder={t('skillsPlaceholder')}
@@ -552,6 +890,27 @@ function App() {
                   {edu.school && <div className="cv-item-sub">{edu.school}</div>}
                 </div>
               ))}
+            </section>
+          )}
+
+          {data.testimonials && data.testimonials.length > 0 && data.testimonials.some(t => t.content?.trim()) && (
+            <section className="cv-section">
+              <h2>{t('testimonials')}</h2>
+              <div className="testimonials-list">
+                {data.testimonials
+                  .filter(t => t.content?.trim())
+                  .map(item => (
+                    <div key={item.id} className="cv-testimonial-card">
+                      <p className="cv-testimonial-text">
+                        “{tr(item.content, item.contentTranslations)}”
+                      </p>
+                      <div className="cv-testimonial-author">
+                        — <strong>{tr(item.role, item.roleTranslations)}</strong>
+                        {item.company && <span> · {item.company}</span>}
+                      </div>
+                    </div>
+                  ))}
+              </div>
             </section>
           )}
 

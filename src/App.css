@@ -78,6 +78,69 @@ header {
   letter-spacing: -0.5px;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cloud-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  transition: all 0.3s ease;
+}
+
+.cloud-badge-syncing {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.cloud-badge-synced {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.cloud-badge-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+body.dark-theme .cloud-badge {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: #334155;
+}
+
+body.dark-theme .cloud-badge-syncing {
+  background: #78350f;
+  color: #fde68a;
+  border-color: #b45309;
+}
+
+body.dark-theme .cloud-badge-synced {
+  background: #064e3b;
+  color: #a7f3d0;
+  border-color: #059669;
+}
+
+body.dark-theme .cloud-badge-error {
+  background: #450a0a;
+  color: #fca5a5;
+  border-color: #991b1b;
+}
+
 .badge-subtitle {
   font-size: 0.8rem;
   color: #64748b;
@@ -576,6 +639,157 @@ textarea::placeholder {
   font-weight: 500;
 }
 
+/* Testimonials / Recomendações */
+.testimonials-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.cv-testimonial-card {
+  border-left: 3px solid var(--primary-color);
+  background: rgba(37, 99, 235, 0.04);
+  padding: 0.9rem 1.2rem;
+  border-radius: 0 8px 8px 0;
+  margin: 0;
+}
+
+body.dark-theme .cv-testimonial-card {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.cv-testimonial-text {
+  font-style: italic;
+  line-height: 1.55;
+  margin: 0 0 0.5rem 0;
+  font-size: 0.95rem;
+  color: var(--cv-text);
+}
+
+.cv-testimonial-author {
+  font-size: 0.88rem;
+  color: #64748b;
+  text-align: right;
+}
+
+body.dark-theme .cv-testimonial-author {
+  color: #94a3b8;
+}
+
+.cv-testimonial-author strong {
+  color: var(--cv-text);
+}
+
+/* Modal de Restauração da Nuvem */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1rem;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.modal-dialog {
+  background: var(--section-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  max-width: 480px;
+  width: 100%;
+  padding: 1.75rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.modal-icon {
+  font-size: 1.5rem;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--text-color);
+}
+
+.modal-desc {
+  color: #64748b;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 1.2rem;
+}
+
+body.dark-theme .modal-desc {
+  color: #94a3b8;
+}
+
+.modal-preview-box {
+  background: var(--bg-color);
+  border: 1px solid var(--item-border);
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.modal-preview-text {
+  margin: 0.4rem 0 0 0;
+  font-style: italic;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+body.dark-theme .modal-preview-text {
+  color: #94a3b8;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.modal-btn-confirm {
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  padding: 0.65rem 1.2rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.modal-btn-confirm:hover {
+  background: var(--primary-hover);
+}
+
+.modal-btn-cancel {
+  background: var(--button-bg);
+  color: var(--button-text);
+  border: 1px solid var(--input-border);
+  padding: 0.65rem 1.2rem;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.modal-btn-cancel:hover {
+  border-color: var(--text-color);
+}
+
 /* Print Overrides */
 @media print {
   .no-print {
@@ -618,4 +832,24 @@ textarea::placeholder {
     color: black !important;
     border: 1px solid #cbd5e1;
   }
+
+  .cv-testimonial-card {
+    background: transparent !important;
+    border-left: 2px solid black !important;
+    padding: 0.4rem 0 0.4rem 0.8rem !important;
+    page-break-inside: avoid;
+  }
+
+  .cv-testimonial-text {
+    color: black !important;
+  }
+
+  .cv-testimonial-author {
+    color: #444 !important;
+  }
+
+  .cv-testimonial-author strong {
+    color: black !important;
+  }
 }
+

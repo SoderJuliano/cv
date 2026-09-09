@@ -20,6 +20,15 @@ export interface Education {
   degreeTranslations?: TranslationMap;
 }
 
+export interface Testimonial {
+  id: string;
+  role: string;
+  company?: string;
+  content: string;
+  roleTranslations?: TranslationMap;
+  contentTranslations?: TranslationMap;
+}
+
 export interface CVData {
   name: string;
   email: string;
@@ -31,6 +40,7 @@ export interface CVData {
   experiences: Experience[];
   education: Education[];
   skills: string[];
+  testimonials?: Testimonial[];
 }
 
 export const initialCVData: CVData = {
@@ -43,6 +53,7 @@ export const initialCVData: CVData = {
   experiences: [],
   education: [],
   skills: [],
+  testimonials: [],
 };
 
 export function isCVDataEmpty(data: CVData): boolean {
@@ -55,6 +66,8 @@ export function isCVDataEmpty(data: CVData): boolean {
     !data.summary?.trim() &&
     (!data.experiences || data.experiences.length === 0) &&
     (!data.education || data.education.length === 0) &&
-    (!data.skills || data.skills.filter(s => s?.trim()).length === 0)
+    (!data.skills || data.skills.filter(s => s?.trim()).length === 0) &&
+    (!data.testimonials || data.testimonials.length === 0)
   );
 }
+
