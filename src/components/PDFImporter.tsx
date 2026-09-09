@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { CVData } from '../types/cv';
 import { parsePDFFile } from '../utils/pdfParser';
 
@@ -13,6 +14,7 @@ export const PDFImporter: React.FC<PDFImporterProps> = ({
   isHeroMode = false,
   onStartManual,
 }) => {
+  const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -43,6 +45,8 @@ export const PDFImporter: React.FC<PDFImporterProps> = ({
     if (file) {
       processFile(file);
     }
+    // Reset value so same file can be chosen again if needed
+    e.target.value = '';
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -92,7 +96,7 @@ export const PDFImporter: React.FC<PDFImporterProps> = ({
               <div className="dropzone-icon">📄</div>
               <h2>Comece importando seu currículo ou perfil</h2>
               <p className="dropzone-subtitle">
-                Arraste e solte aqui o <strong>PDF exportado do LinkedIn</strong> (como <em>Profile.pdf</em>) ou um <strong>PDF gerado por este site</strong>.
+                Arraste e solte aqui o <strong>PDF exportado do LinkedIn</strong> ou um <strong>PDF gerado por este site</strong>.
               </p>
               <button
                 type="button"
@@ -120,7 +124,7 @@ export const PDFImporter: React.FC<PDFImporterProps> = ({
           <div className="manual-fallback">
             <span>ou</span>
             <button type="button" className="text-button" onClick={onStartManual}>
-              ✍️ Criar e preencher do zero manualmente
+              ✍️ Preencher manualmente
             </button>
           </div>
         )}
@@ -144,7 +148,7 @@ export const PDFImporter: React.FC<PDFImporterProps> = ({
         disabled={isLoading}
         title="Carregar informações de um PDF do LinkedIn ou gerado anteriormente"
       >
-        {isLoading ? '⏳ Carregando...' : '📥 Importar PDF'}
+        {isLoading ? '⏳ Carregando...' : `📥 ${t('importPdf')}`}
       </button>
       {errorMessage && (
         <div className="toast-error" onClick={() => setErrorMessage(null)}>

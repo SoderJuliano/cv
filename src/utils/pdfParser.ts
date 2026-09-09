@@ -53,6 +53,87 @@ function reconstructLines(items: TextItem[]): ReconstructedLine[] {
   return lines;
 }
 
+/**
+ * Merges visual lines into paragraphs.
+ * If lines are closely spaced vertically (diff <= 18 points), they are treated as wrapped lines of the same paragraph (joined with a space).
+ * If there is a larger vertical gap (diff > 18 points) or a page change, a new paragraph (\n\n) is created.
+ */
+function mergeTextLines(lines: ReconstructedLine[]): string {
+  if (lines.length === 0) return '';
+  const paragraphs: string[] = [];
+  let currentPara: string[] = [];
+  let lastY: number | null = null;
+  let lastPage: number | null = null;
+
+  for (const item of lines) {
+    const text = item.text.trim();
+    if (!text) continue;
+
+    const isNewParagraph =
+      lastY !== null &&
+      lastPage !== null &&
+      (lastPage !== item.page || Math.abs(lastY - item.y) > 18);
+
+    if (isNewParagraph && currentPara.length > 0) {
+      paragraphs.push(currentPara.join(' '));
+      currentPara = [];
+    }
+
+    currentPara.push(text);
+    lastY = item.y;
+    lastPage = item.page;
+  }
+
+  if (currentPara.length > 0) {
+    paragraphs.push(currentPara.join(' '));
+  }
+
+  return paragraphs.join('\n\n');
+}
+
+/**
+ * Merges description lines for experiences.
+ * Respects bullet points and wraps multi-line sentences cleanly.
+ */
+function mergeDescriptionLines(lines: ReconstructedLine[]): string {
+  if (lines.length === 0) return '';
+  const resultLines: string[] = [];
+  let currentChunk = '';
+  let lastY: number | null = null;
+  let lastPage: number | null = null;
+
+  for (const item of lines) {
+    const text = item.text.trim();
+    if (!text) continue;
+
+    const isBullet = /^[•·\-*–—\u2022\u2023\u25E6\u2043\u2219]|\d+\.\s/.test(text);
+    const isNewBlock =
+      lastY !== null &&
+      lastPage !== null &&
+      (lastPage !== item.page || Math.abs(lastY - item.y) > 18 || isBullet);
+
+    if (isNewBlock && currentChunk) {
+      resultLines.push(currentChunk);
+      currentChunk = '';
+    }
+
+    if (currentChunk) {
+      currentChunk += ' ' + text;
+    } else {
+      currentChunk = text;
+    }
+
+    lastY = item.y;
+    lastPage = item.page;
+  }
+
+  if (currentChunk) {
+    resultLines.push(currentChunk);
+  }
+
+  return resultLines.join('\n');
+}
+
 function parseLinkedInPDF(leftLines: ReconstructedLine[], rightLines: ReconstructedLine[]): CVData {
   const result: CVData = {
     ...initialCVData,
@@ -90,17 +171,18 @@ function parseLinkedInPDF(leftLines: ReconstructedLine[], rightLines: Reconstruc
         if (cleaned && !result.phone) result.phone = cleaned;
       }
     } else if (currentLeftSec === 'skills') {
-      if (line && !line.startsWith('(')) {
-        result.skills.push(line);
+      const cleanSkill = line.replace(/\s*\([^)]*\)/g, '').trim();
+      if (cleanSkill && !result.skills.includes(cleanSkill)) {
+        result.skills.push(cleanSkill);
       }
     }
   }
 
   // 2. Process Right Column (Name, Summary, Experience, Education)
   let section: 'header' | 'summary' | 'experience' | 'education' = 'header';
-  const summaryLines: string[] = [];
-  const expLines: string[] = [];
-  const eduLines: string[] = [];
+  const summaryLineItems: ReconstructedLine[] = [];
+  const expLineItems: ReconstructedLine[] = [];
+  const eduLineItems: ReconstructedLine[] = [];
 
   for (const item of rightLines) {
     const line = item.text.trim();
@@ -122,20 +204,21 @@ function parseLinkedInPDF(leftLines: ReconstructedLine[], rightLines: Reconstruc
         result.name = line;
       }
     } else if (section === 'summary') {
-      summaryLines.push(line);
+      summaryLineItems.push(item);
     } else if (section === 'experience') {
-      expLines.push(line);
+      expLineItems.push(item);
     } else if (section === 'education') {
-      eduLines.push(line);
+      eduLineItems.push(item);
     }
   }
 
-  result.summary = summaryLines.join('\n\n');
+  // Correctly merge summary paragraphs without creating blank lines for wrapped lines
+  result.summary = mergeTextLines(summaryLineItems);
 
   // Parse Experiences
   const dateIndices: number[] = [];
-  for (let i = 0; i < expLines.length; i++) {
-    if (isDateLine(expLines[i])) {
+  for (let i = 0; i < expLineItems.length; i++) {
+    if (isDateLine(expLineItems[i].text)) {
       dateIndices.push(i);
     }
   }
@@ -143,38 +226,38 @@ function parseLinkedInPDF(leftLines: ReconstructedLine[], rightLines: Reconstruc
   let lastCompany = '';
   for (let idx = 0; idx < dateIndices.length; idx++) {
     const dateIdx = dateIndices[idx];
-    const period = expLines[dateIdx];
-    const title = expLines[dateIdx - 1] || '';
+    const period = expLineItems[dateIdx].text.trim();
+    const title = expLineItems[dateIdx - 1]?.text.trim() || '';
 
     const prevDateIdx = idx > 0 ? dateIndices[idx - 1] : -1;
-    const company = dateIdx - 2 > prevDateIdx ? expLines[dateIdx - 2] : lastCompany;
+    const company = dateIdx - 2 > prevDateIdx ? expLineItems[dateIdx - 2]?.text.trim() : lastCompany;
     lastCompany = company;
 
     // Determine description lines
     const nextStartIdx = idx < dateIndices.length - 1
       ? dateIndices[idx + 1] - (dateIndices[idx + 1] - 2 > dateIdx ? 2 : 1)
-      : expLines.length;
+      : expLineItems.length;
 
     let descStart = dateIdx + 1;
-    if (descStart < nextStartIdx && /Brazil|Brasil|United States|Estados Unidos|Região|,/i.test(expLines[descStart])) {
+    if (descStart < nextStartIdx && /Brazil|Brasil|United States|Estados Unidos|Região|,/i.test(expLineItems[descStart]?.text)) {
       descStart++;
     }
 
-    const descLines = expLines.slice(descStart, nextStartIdx);
+    const descItems = expLineItems.slice(descStart, nextStartIdx);
 
     result.experiences.push({
       id: crypto.randomUUID(),
       title,
       company,
       period,
-      description: descLines.join('\n'),
+      description: mergeDescriptionLines(descItems),
     });
   }
 
   // Parse Education
   let currentEduSchool = '';
-  for (let i = 0; i < eduLines.length; i++) {
-    const line = eduLines[i];
+  for (let i = 0; i < eduLineItems.length; i++) {
+    const line = eduLineItems[i].text.trim();
     const periodMatch = line.match(/[·•-]?\s*\(([\d]{4}\s*[-–—]\s*[\d]{4}|[\d]{4})\)/);
     if (periodMatch) {
       const period = periodMatch[1];
@@ -182,7 +265,7 @@ function parseLinkedInPDF(leftLines: ReconstructedLine[], rightLines: Reconstruc
       result.education.push({
         id: crypto.randomUUID(),
         school: currentEduSchool || 'Instituição de Ensino',
-        degree,
+        degree: degree || line,
         period,
       });
       currentEduSchool = '';
@@ -213,7 +296,7 @@ function parseStandardPDF(lines: ReconstructedLine[]): CVData {
   };
 
   let currentSection = 'header';
-  const summaryLines: string[] = [];
+  const summaryLineItems: ReconstructedLine[] = [];
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].text.trim();
@@ -243,14 +326,14 @@ function parseStandardPDF(lines: ReconstructedLine[]): CVData {
         else if (/\.(com|org|net|app|dev|io)/i.test(line)) result.website = line.startsWith('http') ? line : 'https://' + line;
       }
     } else if (currentSection === 'summary') {
-      summaryLines.push(line);
+      summaryLineItems.push(lines[i]);
     } else if (currentSection === 'skills') {
       const items = line.split(/[,•|]/).map(s => s.trim()).filter(Boolean);
       result.skills.push(...items);
     }
   }
 
-  result.summary = summaryLines.join('\n\n');
+  result.summary = mergeTextLines(summaryLineItems);
   return result;
 }
 

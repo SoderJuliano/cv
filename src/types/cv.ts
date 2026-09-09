@@ -1,9 +1,15 @@
+export interface TranslationMap {
+  [lang: string]: string;
+}
+
 export interface Experience {
   id: string;
   title: string;
   company: string;
   period: string;
   description: string;
+  titleTranslations?: TranslationMap;
+  descTranslations?: TranslationMap;
 }
 
 export interface Education {
@@ -11,6 +17,7 @@ export interface Education {
   degree: string;
   school: string;
   period: string;
+  degreeTranslations?: TranslationMap;
 }
 
 export interface CVData {
@@ -20,6 +27,7 @@ export interface CVData {
   linkedin: string;
   website: string;
   summary: string;
+  summaryTranslations?: TranslationMap;
   experiences: Experience[];
   education: Education[];
   skills: string[];
